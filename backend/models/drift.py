@@ -15,9 +15,12 @@ class DriftEvent(BaseModel):
     attribute: str
     expected: str
     actual: str
-    severity: Literal["low", "medium", "high"] = "medium"
+    severity: Literal["low", "medium", "high", "critical"] = "medium"
     detected_at: datetime = Field(default_factory=get_datetime_utc)
     region: str = "ap-southeast-2"
+    actor: str | None = None
+    source_ip: str | None = None
+    event_name: str | None = None
 
 
 class ScanTriggerRequest(BaseModel):
