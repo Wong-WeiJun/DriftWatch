@@ -1,0 +1,48 @@
+services:
+  driftwatch:
+    image: ghcr.io/wong-weijun/driftwatch:latest
+    container_name: driftwatch
+    restart: unless-stopped
+    user: "1000:1000"
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - driftwatch-data:/data
+    environment:
+      DEMO_MODE: "1"
+      DEMO_DB_PATH: /data/demo.db
+      ENV: production
+      DEBUG: "false"
+    networks:
+      - driftwatch-net
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: driftwatch-tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN}
+    networks:
+      - driftwatch-net
+    depends_on:
+      driftwatch:
+        condition: service_healthy
+
+volumes:
+  driftwatch-data:
+
+networks:
+  driftwatch-net:
+    driver: bridge
