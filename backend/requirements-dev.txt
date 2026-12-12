@@ -6,4 +6,5 @@ prometheus-client
 prometheus-fastapi-instrumentator
 httpx
 pytest
+pytest-asyncio
 pytest-cov
