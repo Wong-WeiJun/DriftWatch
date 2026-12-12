@@ -45,7 +45,7 @@ class TestDriftEvent:
         assert event.detected_at.tzinfo is timezone.utc
 
     def test_valid_event_all_severities(self):
-        for sev in ("low", "medium", "high"):
+        for sev in ("low", "medium", "high", "critical"):
             event = DriftEvent(
                 scan_id="scan-1",
                 resource_id="i-1",
@@ -78,9 +78,9 @@ class TestDriftEvent:
                 attribute="x",
                 expected="a",
                 actual="b",
-                severity="critical",
+                severity="urgent",
             )
-        assert "critical" in str(exc_info.value)
+        assert "urgent" in str(exc_info.value)
 
     def test_invalid_resource_type(self):
         with pytest.raises(ValidationError) as exc_info:

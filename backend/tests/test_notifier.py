@@ -288,6 +288,37 @@ class TestPublishDriftAlert:
             assert "... and 5 more drift(s) not shown." in msg
 
     @patch("app.services.notifier.get_sns")
+    def test_subject_with_critical_severity(self, mock_get_sns):
+        """Critical drift should produce a CRITICAL subject line."""
+        mock_sns = MagicMock()
+        mock_get_sns.return_value = mock_sns
+
+        with patch("app.services.notifier.settings") as mock_settings:
+            mock_settings.SNS_TOPIC_ARN = "arn:aws:sns:us-east-1:123456789:alerts"
+
+            event = DriftEvent(
+                scan_id="scan-123",
+                resource_id="sg-1",
+                resource_type="security_group",
+                attribute="ingress_rule_count",
+                expected="1",
+                actual="3",
+                severity="critical",
+            )
+            result = ScanResult(
+                scan_id="scan-123",
+                resource_scanned=1,
+                drifts_found=1,
+                status="completed",
+                drift_events=[event],
+            )
+            publish_drift_alert(result)
+
+            call_kwargs = mock_sns.publish.call_args.kwargs
+            assert "[CRITICAL]" in call_kwargs["Subject"]
+            assert "Critical severity: 1" in call_kwargs["Message"]
+
+    @patch("app.services.notifier.get_sns")
     def test_client_error_logs_but_does_not_raise(self, mock_get_sns):
         """ClientError from SNS should be logged but not propagate."""
         mock_sns = MagicMock()
