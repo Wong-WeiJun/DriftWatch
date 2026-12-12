@@ -15,6 +15,16 @@
       min-height: 100vh;
     }
 
+    #demo-banner {
+      display: none;
+      background: #2d1b00;
+      border-bottom: 1px solid #5a3e0a;
+      padding: 0.55rem 2rem;
+      font-size: 0.82rem;
+      color: #d29922;
+      text-align: center;
+    }
+
     header {
       background: #161b22;
       border-bottom: 1px solid #30363d;
@@ -34,7 +44,7 @@
 
     .stats {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
       gap: 1rem;
       margin-bottom: 2rem;
     }
@@ -48,10 +58,11 @@
 
     .stat-card .label { font-size: 0.75rem; color: #8b949e; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.4rem; }
     .stat-card .value { font-size: 2rem; font-weight: 700; }
-    .stat-card .value.red  { color: #f85149; }
-    .stat-card .value.yellow { color: #d29922; }
-    .stat-card .value.green { color: #3fb950; }
-    .stat-card .value.blue  { color: #58a6ff; }
+    .stat-card .value.critical { color: #ff7b72; }
+    .stat-card .value.red      { color: #f85149; }
+    .stat-card .value.yellow   { color: #d29922; }
+    .stat-card .value.green    { color: #3fb950; }
+    .stat-card .value.blue     { color: #58a6ff; }
 
     .controls {
       display: flex;
@@ -76,6 +87,8 @@
     button:disabled { background: #21262d; color: #8b949e; cursor: not-allowed; }
     button.secondary { background: #21262d; border: 1px solid #30363d; }
     button.secondary:hover { background: #30363d; }
+    button.danger { background: #6e1a1a; border: 1px solid #f85149; color: #f85149; }
+    button.danger:hover { background: #8a2020; }
 
     select {
       background: #21262d;
@@ -125,15 +138,20 @@
       text-transform: uppercase;
     }
 
-    .badge.high   { background: #3d1515; color: #f85149; border: 1px solid #6e1a1a; }
-    .badge.medium { background: #2d2007; color: #d29922; border: 1px solid #5a3e0a; }
-    .badge.low    { background: #0d2119; color: #3fb950; border: 1px solid #1a4228; }
+    .badge.critical { background: #3d1010; color: #ff7b72; border: 1px solid #8a1515; }
+    .badge.high     { background: #3d1515; color: #f85149; border: 1px solid #6e1a1a; }
+    .badge.medium   { background: #2d2007; color: #d29922; border: 1px solid #5a3e0a; }
+    .badge.low      { background: #0d2119; color: #3fb950; border: 1px solid #1a4228; }
 
     .mono { font-family: 'Courier New', monospace; font-size: 0.8rem; color: #8b949e; }
 
     .diff-cell { display: flex; flex-direction: column; gap: 0.2rem; }
     .diff-expected { color: #3fb950; font-size: 0.78rem; }
     .diff-actual   { color: #f85149; font-size: 0.78rem; }
+
+    .actor-cell { display: flex; flex-direction: column; gap: 0.15rem; }
+    .actor-arn  { font-size: 0.75rem; color: #8b949e; font-family: 'Courier New', monospace; }
+    .actor-event { font-size: 0.72rem; color: #58a6ff; }
 
     #status-bar {
       font-size: 0.8rem;
@@ -148,9 +166,25 @@
     }
 
     .empty-state h3 { font-size: 1.1rem; margin-bottom: 0.5rem; color: #e6edf3; }
+
+    .skipped-notice {
+      background: #1c2128;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 1rem 1.5rem;
+      margin-bottom: 1rem;
+      font-size: 0.85rem;
+      color: #8b949e;
+    }
+    .skipped-notice strong { color: #58a6ff; }
   </style>
 </head>
 <body>
+
+<div id="demo-banner">
+  ⚡ SIMULATED DATA — This demo replays sanitised CloudTrail events. No real AWS account is connected.
+  &nbsp;·&nbsp; Use <strong>Simulate a Change</strong> to generate alerts, or <strong>Reset</strong> to clear your session.
+</div>
 
 <header>
   <div class="dot"></div>
@@ -159,13 +193,15 @@
 </header>
 
 <main>
+  <div id="skipped-container"></div>
+
   <div class="stats">
     <div class="stat-card">
-      <div class="label">Total Drifts</div>
-      <div class="value red" id="stat-total">—</div>
+      <div class="label">Critical</div>
+      <div class="value critical" id="stat-critical">—</div>
     </div>
     <div class="stat-card">
-      <div class="label">High Severity</div>
+      <div class="label">High</div>
       <div class="value red" id="stat-high">—</div>
     </div>
     <div class="stat-card">
@@ -177,17 +213,30 @@
       <div class="value green" id="stat-low">—</div>
     </div>
     <div class="stat-card">
-      <div class="label">Last Scan</div>
+      <div class="label">Last Event</div>
       <div class="value blue" id="stat-last-scan" style="font-size:1rem;line-height:2">—</div>
     </div>
     <div class="stat-card">
-      <div class="label">Resources Scanned</div>
-      <div class="value green" id="stat-resources">—</div>
+      <div class="label">Total Drifts</div>
+      <div class="value green" id="stat-total">—</div>
     </div>
   </div>
 
   <div class="controls">
-    <button id="btn-scan">▶ Run Scan Now</button>
+    <!-- Production controls -->
+    <button id="btn-scan" style="display:none">▶ Run Scan Now</button>
+
+    <!-- Demo controls (shown when demo_mode=true) -->
+    <select id="demo-scenario" style="display:none">
+      <option value="">Random scenario</option>
+      <option value="ssh_open">🔴 Open SSH to 0.0.0.0/0 (critical)</option>
+      <option value="s3_public">🔴 S3 public access removed (critical)</option>
+      <option value="tag_change">🟢 Tag value changed (low)</option>
+      <option value="ci_deploy">🔵 CI deploy role change (suppressed)</option>
+    </select>
+    <button id="btn-simulate" style="display:none">⚡ Simulate a Change</button>
+    <button id="btn-reset" class="danger" style="display:none">↺ Reset Session</button>
+
     <button class="secondary" id="btn-refresh">↻ Refresh</button>
     <select id="filter-type">
       <option value="">All resource types</option>
@@ -199,6 +248,7 @@
     </select>
     <select id="filter-severity">
       <option value="">All severities</option>
+      <option value="critical">Critical</option>
       <option value="high">High</option>
       <option value="medium">Medium</option>
       <option value="low">Low</option>
@@ -215,22 +265,43 @@
           <th>Type</th>
           <th>Attribute</th>
           <th>Expected → Actual</th>
+          <th>Actor</th>
           <th>Detected</th>
         </tr>
       </thead>
       <tbody id="drift-table-body">
-        <tr><td colspan="6"><div class="empty-state"><h3>Loading drift events...</h3></div></td></tr>
+        <tr><td colspan="7"><div class="empty-state"><h3>Loading drift events...</h3></div></td></tr>
       </tbody>
     </table>
   </div>
 </main>
 
 <script>
-  // ── Config ──────────────────────────────────────────────────────────────────
-  // Point this at your ALB DNS or localhost for local dev
   const API_BASE = window.DRIFTWATCH_API_URL || '';
-
   let allDrifts = [];
+  let isDemoMode = false;
+
+  // ── Demo mode detection ─────────────────────────────────────────────────────
+
+  async function checkDemoMode() {
+    try {
+      const res = await fetch(`${API_BASE}/api/v1/demo/status`);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.demo_mode) {
+        isDemoMode = true;
+        document.getElementById('demo-banner').style.display = 'block';
+        document.getElementById('demo-scenario').style.display = '';
+        document.getElementById('btn-simulate').style.display = '';
+        document.getElementById('btn-reset').style.display = '';
+        document.getElementById('btn-scan').style.display = 'none';
+      } else {
+        document.getElementById('btn-scan').style.display = '';
+      }
+    } catch (_) {
+      document.getElementById('btn-scan').style.display = '';
+    }
+  }
 
   // ── Fetch & render ──────────────────────────────────────────────────────────
 
@@ -255,18 +326,15 @@
   }
 
   function updateStats(drifts, lastScan) {
-    document.getElementById('stat-total').textContent  = drifts.length;
-    document.getElementById('stat-high').textContent   = drifts.filter(d => d.severity === 'high').length;
-    document.getElementById('stat-medium').textContent = drifts.filter(d => d.severity === 'medium').length;
-    document.getElementById('stat-low').textContent    = drifts.filter(d => d.severity === 'low').length;
-    document.getElementById('stat-resources').textContent = lastScan?.resource_scanned ?? '—';
+    document.getElementById('stat-total').textContent    = drifts.length;
+    document.getElementById('stat-critical').textContent = drifts.filter(d => d.severity === 'critical').length;
+    document.getElementById('stat-high').textContent     = drifts.filter(d => d.severity === 'high').length;
+    document.getElementById('stat-medium').textContent   = drifts.filter(d => d.severity === 'medium').length;
+    document.getElementById('stat-low').textContent      = drifts.filter(d => d.severity === 'low').length;
 
     const lastScanEl = document.getElementById('stat-last-scan');
     const ts = lastScan?.detected_at || lastScan?.finished_at || lastScan?.started_at;
-    if (!ts) {
-      lastScanEl.textContent = '—';
-      return;
-    }
+    if (!ts) { lastScanEl.textContent = '—'; return; }
     const parsed = new Date(ts);
     lastScanEl.textContent = Number.isNaN(parsed.getTime()) ? String(ts) : parsed.toLocaleString();
   }
@@ -283,33 +351,44 @@
     const tbody = document.getElementById('drift-table-body');
 
     if (filtered.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state">
+      tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state">
         <h3>${drifts.length === 0 ? '✅ No drift detected' : 'No results for current filters'}</h3>
-        <p>${drifts.length === 0 ? 'Your infrastructure matches Terraform state.' : 'Try clearing the filters.'}</p>
+        <p>${drifts.length === 0
+          ? (isDemoMode ? 'Press <strong>Simulate a Change</strong> to generate an alert.' : 'Your infrastructure matches Terraform state.')
+          : 'Try clearing the filters.'}</p>
       </div></td></tr>`;
       return;
     }
 
-    tbody.innerHTML = filtered.map(d => `
-      <tr>
-        <td><span class="badge ${d.severity}">${d.severity}</span></td>
-        <td class="mono">${escHtml(d.resource_id)}</td>
-        <td><span class="badge low">${escHtml(d.resource_type)}</span></td>
-        <td class="mono">${escHtml(d.attribute)}</td>
-        <td>
-          <div class="diff-cell">
-            <span class="diff-expected">+ ${escHtml(d.expected)}</span>
-            <span class="diff-actual">− ${escHtml(d.actual)}</span>
-          </div>
-        </td>
-        <td class="mono">${formatDate(d.detected_at)}</td>
-      </tr>
-    `).join('');
+    tbody.innerHTML = filtered.map(d => {
+      const actorShort = d.actor ? d.actor.split('/').pop() : '—';
+      return `
+        <tr>
+          <td><span class="badge ${d.severity}">${d.severity}</span></td>
+          <td class="mono">${escHtml(d.resource_id)}</td>
+          <td><span class="badge low">${escHtml(d.resource_type)}</span></td>
+          <td class="mono">${escHtml(d.attribute)}</td>
+          <td>
+            <div class="diff-cell">
+              <span class="diff-expected">+ ${escHtml(String(d.expected ?? ''))}</span>
+              <span class="diff-actual">− ${escHtml(String(d.actual ?? ''))}</span>
+            </div>
+          </td>
+          <td>
+            <div class="actor-cell">
+              <span>${escHtml(actorShort)}</span>
+              ${d.event_name ? `<span class="actor-event">${escHtml(d.event_name)}</span>` : ''}
+              ${d.source_ip  ? `<span class="actor-arn">${escHtml(d.source_ip)}</span>` : ''}
+            </div>
+          </td>
+          <td class="mono">${formatDate(d.detected_at)}</td>
+        </tr>`;
+    }).join('');
   }
 
   function renderEmpty(msg) {
     document.getElementById('drift-table-body').innerHTML =
-      `<tr><td colspan="6"><div class="empty-state"><h3>${msg}</h3></div></td></tr>`;
+      `<tr><td colspan="7"><div class="empty-state"><h3>${msg}</h3></div></td></tr>`;
   }
 
   function setStatus(msg) {
@@ -326,7 +405,70 @@
     return new Date(iso).toLocaleString();
   }
 
-  // ── Events ──────────────────────────────────────────────────────────────────
+  // ── Simulate ────────────────────────────────────────────────────────────────
+
+  document.getElementById('btn-simulate').addEventListener('click', async () => {
+    const btn = document.getElementById('btn-simulate');
+    const scenario = document.getElementById('demo-scenario').value || null;
+    btn.disabled = true;
+    btn.textContent = '⏳ Simulating...';
+    document.getElementById('skipped-container').innerHTML = '';
+    setStatus('Simulating a CloudTrail event...');
+
+    try {
+      const res = await fetch(`${API_BASE}/api/v1/demo/simulate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scenario }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        setStatus(`Simulate failed: ${data.detail || 'unknown error'}`);
+        return;
+      }
+
+      if (data.skipped) {
+        document.getElementById('skipped-container').innerHTML = `
+          <div class="skipped-notice">
+            <strong>Change suppressed</strong> — This event was made by the CI deploy role
+            (<code>${escHtml(data.actor || '')}</code>) and was automatically filtered out.
+            Event-driven detection skips changes from known automation roles to prevent
+            false positives from your own <code>terraform apply</code>.
+          </div>`;
+        setStatus('CI-role event simulated — suppressed as expected.');
+      } else {
+        setStatus(`Simulated: ${data.drifts_found} drift(s) detected via ${data.scenario}`);
+      }
+
+      await fetchDrifts();
+    } catch (err) {
+      setStatus(`Simulate error: ${err.message}`);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '⚡ Simulate a Change';
+    }
+  });
+
+  // ── Reset ───────────────────────────────────────────────────────────────────
+
+  document.getElementById('btn-reset').addEventListener('click', async () => {
+    const btn = document.getElementById('btn-reset');
+    btn.disabled = true;
+    setStatus('Resetting session...');
+    document.getElementById('skipped-container').innerHTML = '';
+    try {
+      await fetch(`${API_BASE}/api/v1/demo/reset`, { method: 'POST' });
+      await fetchDrifts();
+      setStatus('Session reset.');
+    } catch (err) {
+      setStatus(`Reset error: ${err.message}`);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // ── Production scan ─────────────────────────────────────────────────────────
 
   async function waitForScan(scanId, { attempts = 24, delayMs = 2500 } = {}) {
     for (let i = 1; i <= attempts; i++) {
@@ -335,13 +477,9 @@
         const res = await fetch(`${API_BASE}/api/v1/drifts/scans/${scanId}`);
         if (res.ok) {
           const summary = await res.json();
-          if (summary.status && summary.status !== 'queued') {
-            return summary;
-          }
+          if (summary.status && summary.status !== 'queued') return summary;
         }
-      } catch (_) {
-        // Keep polling through transient errors while the scan is running.
-      }
+      } catch (_) {}
       await new Promise(r => setTimeout(r, delayMs));
     }
     return null;
@@ -352,7 +490,6 @@
     btn.disabled = true;
     btn.textContent = '⏳ Scanning...';
     setStatus('Triggering scan...');
-
     try {
       const res = await fetch(`${API_BASE}/api/v1/scan/trigger`, {
         method: 'POST',
@@ -360,36 +497,34 @@
         body: JSON.stringify({ dry_run: false }),
       });
       const data = await res.json();
-      if (!res.ok || !data.scan_id) {
-        throw new Error(data.detail || data.message || 'Scan trigger failed');
-      }
-
-      setStatus(`Scan queued (ID: ${data.scan_id.slice(0, 8)}). Waiting for results…`);
+      if (!res.ok || !data.scan_id) throw new Error(data.detail || 'Scan trigger failed');
+      setStatus(`Scan queued (${data.scan_id.slice(0, 8)}). Waiting…`);
       const summary = await waitForScan(data.scan_id);
       await fetchDrifts();
-
       if (summary) {
-        // Ensure Last Scan / Resources reflect this run even if list ordering lags.
         updateStats(allDrifts, summary);
         setStatus(`Scan complete — ${summary.drifts_found ?? 0} drift(s), ${summary.resource_scanned ?? 0} resources`);
       } else {
-        setStatus('Scan still running — click Refresh in a moment');
+        setStatus('Scan still running — click Refresh');
       }
     } catch (err) {
-      setStatus(`Scan trigger failed: ${err.message}`);
+      setStatus(`Scan failed: ${err.message}`);
     } finally {
       btn.disabled = false;
       btn.textContent = '▶ Run Scan Now';
     }
   });
 
+  // ── Filters & refresh ───────────────────────────────────────────────────────
+
   document.getElementById('btn-refresh').addEventListener('click', fetchDrifts);
   document.getElementById('filter-type').addEventListener('change', () => renderTable(allDrifts));
   document.getElementById('filter-severity').addEventListener('change', () => renderTable(allDrifts));
 
   // ── Init ─────────────────────────────────────────────────────────────────────
-  fetchDrifts();
-  setInterval(fetchDrifts, 60_000);   // auto-refresh every minute
+
+  checkDemoMode().then(fetchDrifts);
+  setInterval(fetchDrifts, 60_000);
 </script>
 </body>
 </html>
