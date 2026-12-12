@@ -118,6 +118,77 @@ def get_security_groups() -> dict[str, dict[str, Any]]:
     return sgs
 
 
+def get_security_group_by_id(sg_id: str) -> dict[str, Any] | None:
+    ec2 = _client("ec2")
+    try:
+        resp = ec2.describe_security_groups(GroupIds=[sg_id])
+    except ClientError as e:
+        if e.response["Error"]["Code"] == "InvalidGroup.NotFound":
+            return None
+        raise
+    sgs = resp.get("SecurityGroups", [])
+    if not sgs:
+        return None
+    sg = sgs[0]
+    tags = _tags_dict(sg.get("Tags"))
+    entry: dict[str, Any] = {
+        "_type": "aws_security_group",
+        "id": sg_id,
+        "name": sg.get("GroupName", ""),
+        "description": sg.get("Description", ""),
+        "vpc_id": sg.get("VpcId", ""),
+        "ingress_rule_count": str(len(sg.get("IpPermissions", []))),
+        "egress_rule_count": str(len(sg.get("IpPermissionsEgress", []))),
+    }
+    if tags:
+        entry["tags"] = tags
+    return entry
+
+
+def get_s3_bucket_by_name(name: str) -> dict[str, Any] | None:
+    s3 = _client("s3")
+    try:
+        s3.head_bucket(Bucket=name)
+    except ClientError as e:
+        code = e.response["Error"]["Code"]
+        if code in ("404", "NoSuchBucket", "403"):
+            return None
+        raise
+
+    versioning = "Disabled"
+    try:
+        v = s3.get_bucket_versioning(Bucket=name)
+        versioning = v.get("Status", "Disabled")
+    except Exception:
+        pass
+
+    public_block: dict[str, Any] = {}
+    try:
+        pb = s3.get_public_access_block(Bucket=name)
+        public_block = pb.get("PublicAccessBlockConfiguration", {})
+    except Exception:
+        pass
+
+    tags: dict[str, str] = {}
+    try:
+        tag_resp = s3.get_bucket_tagging(Bucket=name)
+        tags = _tags_dict(tag_resp.get("TagSet"))
+    except Exception:
+        pass
+
+    entry: dict[str, Any] = {
+        "_type": "aws_s3_bucket",
+        "id": name,
+        "bucket": name,
+        "versioning": versioning,
+        "block_public_acls": str(public_block.get("BlockPublicAcls", False)),
+        "block_public_policy": str(public_block.get("BlockPublicPolicy", False)),
+    }
+    if tags:
+        entry["tags"] = tags
+    return entry
+
+
 def get_iam_roles() -> dict[str, dict[str, Any]]:
     iam = _client("iam")
     roles = {}
