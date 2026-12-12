@@ -3,11 +3,16 @@ FROM python:3.12-slim AS builder
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 
-RUN apt-get update && apt-get install -y --no-install-recommends gcc && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends gcc curl && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /build
 COPY requirements.txt .
 RUN pip install --no-cache-dir --user -r requirements.txt
+
+# Download the OPA binary (single static binary, no extra dependencies)
+ARG OPA_VERSION=0.68.0
+RUN curl -fsSL "https://openpolicyagent.org/downloads/v${OPA_VERSION}/opa_linux_amd64_static" \
+    -o /usr/local/bin/opa && chmod +x /usr/local/bin/opa
 
 FROM python:3.12-slim
 
@@ -17,11 +22,13 @@ ENV PATH=/root/.local/bin:$PATH
 ENV PYTHONPATH=/app
 
 COPY --from=builder /root/.local /root/.local
+COPY --from=builder /usr/local/bin/opa /usr/local/bin/opa
 
 WORKDIR /app
 
 COPY backend/app ./app
 COPY backend/models ./models
+COPY backend/policies ./policies
 COPY backend/scripts ./scripts
 COPY frontend ./frontend
 
