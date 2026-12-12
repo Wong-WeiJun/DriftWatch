@@ -19,6 +19,7 @@ class Settings(BaseSettings):
 
     SNS_TOPIC_ARN: str = ""
     SQS_QUEUE_URL: str = ""
+    CI_ROLE_ARN: str = ""
 
     DEMO_MODE: bool = False
 
