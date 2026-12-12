@@ -8,6 +8,7 @@ from typing import Any
 
 from app.core.config import settings
 from app.services.interfaces import INotifier, IQueue, IStore
+from app.services.policy_engine import evaluate_severity
 
 logger = logging.getLogger(__name__)
 
@@ -30,35 +31,6 @@ _S3_EVENTS = frozenset({
     "DeleteBucketPublicAccessBlock",
     "PutPublicAccessBlock",
 })
-
-_HIGH_SEVERITY_ATTRS = {
-    "instance_type",
-    "instance_class",
-    "publicly_accessible",
-    "ami",
-    "ingress_rule_count",
-    "egress_rule_count",
-    "block_public_acls",
-    "block_public_policy",
-}
-
-_LOW_SEVERITY_ATTRS = {
-    "tags",
-    "path",
-    "key_name",
-    "state",
-    "name",
-    "description",
-}
-
-
-def _severity_for_attr(attr: str) -> str:
-    if attr in _HIGH_SEVERITY_ATTRS:
-        return "high"
-    if attr in _LOW_SEVERITY_ATTRS:
-        return "low"
-    return "medium"
-
 
 @dataclass
 class ParsedEvent:
@@ -189,7 +161,12 @@ def scan_single(parsed: ParsedEvent) -> Any:
             attribute=attr,
             expected="" if delta["tf_value"] is None else str(delta["tf_value"]),
             actual="" if delta["live_value"] is None else str(delta["live_value"]),
-            severity=_severity_for_attr(attr),
+            severity=evaluate_severity({
+                "resource_type": parsed.resource_type,
+                "attribute": attr,
+                "expected": "" if delta["tf_value"] is None else str(delta["tf_value"]),
+                "actual": "" if delta["live_value"] is None else str(delta["live_value"]),
+            }),
             actor=parsed.actor,
             source_ip=parsed.source_ip,
             event_name=parsed.event_name,
