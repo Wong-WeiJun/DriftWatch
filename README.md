@@ -2,6 +2,7 @@
 
 > Event-driven AWS infrastructure drift detection with actor attribution and OPA severity rules
 
+**[Demo video](https://drive.google.com/file/d/1ltHlk4ejg8Hi0HT-oirtFof5DuK3IbGW/view?usp=sharing)** (Outdated)
 **[Live demo → drift.wongweijun.me](https://drift.wongweijun.me)** — no AWS account required. Press **Simulate a Change** to generate alerts.
 
 DriftWatch detects AWS configuration drift in real time. When an engineer makes a manual change in the console, a CloudTrail event flows through EventBridge and SQS to a FastAPI worker, which scans only the affected resource, evaluates severity via OPA Rego rules, and surfaces the finding — with the actor's identity — on the dashboard in under a second.
