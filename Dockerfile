@@ -7,7 +7,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends gcc curl && rm 
 
 WORKDIR /build
 COPY requirements.txt .
-RUN pip install --no-cache-dir --user -r requirements.txt
+RUN python -m venv /opt/venv && /opt/venv/bin/pip install --no-cache-dir -r requirements.txt
 
 # Download the OPA binary — TARGETARCH is set by Docker Buildx (amd64 or arm64)
 ARG OPA_VERSION=0.68.0
@@ -19,10 +19,10 @@ FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
-ENV PATH=/root/.local/bin:$PATH
+ENV PATH=/opt/venv/bin:$PATH
 ENV PYTHONPATH=/app
 
-COPY --from=builder /root/.local /root/.local
+COPY --from=builder /opt/venv /opt/venv
 COPY --from=builder /usr/local/bin/opa /usr/local/bin/opa
 
 WORKDIR /app
