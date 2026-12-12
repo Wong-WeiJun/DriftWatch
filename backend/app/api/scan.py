@@ -10,6 +10,7 @@ from fastapi import APIRouter, BackgroundTasks
 from app.core.metrics import record_scan
 from app.services.drift_engine import run_scan
 from app.services.notifier import publish_drift_alert
+from app.services.policy_engine import evaluate_severity
 from app.services.store import save_scan_result
 from models.drift import DriftEvent, ScanResult, ScanTriggerRequest
 
@@ -23,35 +24,6 @@ _TYPE_SHORT: dict[str, str] = {
     "aws_iam_role": "iam_role",
     "aws_rds_instances": "rds",
 }
-
-_HIGH_SEVERITY_ATTRS = {
-    "instance_type",
-    "instance_class",
-    "publicly_accessible",
-    "ami",
-    "ingress_rule_count",
-    "egress_rule_count",
-    "block_public_acls",
-    "block_public_policy",
-}
-
-# Cosmetic / operational noise — still worth showing, but not pages-of-red.
-_LOW_SEVERITY_ATTRS = {
-    "tags",
-    "path",
-    "key_name",
-    "state",
-    "name",
-    "description",
-}
-
-
-def _severity_for_attr(attr: str) -> str:
-    if attr in _HIGH_SEVERITY_ATTRS:
-        return "high"
-    if attr in _LOW_SEVERITY_ATTRS:
-        return "low"
-    return "medium"
 
 
 def _convert_report_to_scan_result(report: dict[str, Any], scan_id: str) -> ScanResult:
@@ -73,7 +45,12 @@ def _convert_report_to_scan_result(report: dict[str, Any], scan_id: str) -> Scan
                     attribute=attr,
                     expected="" if tf_val is None else str(tf_val),
                     actual="" if live_val is None else str(live_val),
-                    severity=_severity_for_attr(attr),
+                    severity=evaluate_severity({
+                        "resource_type": short_type,
+                        "attribute": attr,
+                        "expected": "" if tf_val is None else str(tf_val),
+                        "actual": "" if live_val is None else str(live_val),
+                    }),
                 )
             )
 
