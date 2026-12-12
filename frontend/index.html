@@ -170,7 +170,7 @@
     /* ── How it works ───────────────────────────────────────────────────────── */
 
     .how-it-works {
-      margin-bottom: 2.5rem;
+      margin-top: 2.5rem;
     }
 
     .how-it-works h2 {
@@ -372,6 +372,25 @@
     <span id="status-bar">Loading...</span>
   </div>
 
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Severity</th>
+          <th>Resource</th>
+          <th>Type</th>
+          <th>Attribute</th>
+          <th>Expected → Actual</th>
+          <th>Actor</th>
+          <th>Detected</th>
+        </tr>
+      </thead>
+      <tbody id="drift-table-body">
+        <tr><td colspan="7"><div class="empty-state"><h3>Loading drift events...</h3></div></td></tr>
+      </tbody>
+    </table>
+  </div>
+
   <!-- How it works ─────────────────────────────────────────────────────────── -->
   <section class="how-it-works">
     <h2>How it works</h2>
@@ -449,25 +468,6 @@
       </div>
     </div>
   </section>
-
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>Severity</th>
-          <th>Resource</th>
-          <th>Type</th>
-          <th>Attribute</th>
-          <th>Expected → Actual</th>
-          <th>Actor</th>
-          <th>Detected</th>
-        </tr>
-      </thead>
-      <tbody id="drift-table-body">
-        <tr><td colspan="7"><div class="empty-state"><h3>Loading drift events...</h3></div></td></tr>
-      </tbody>
-    </table>
-  </div>
 </main>
 
 <footer>
