@@ -43,6 +43,29 @@ resource "aws_iam_role_policy_attachment" "ecs_task" {
   policy_arn = "arn:aws:iam::aws:policy/ReadOnlyAccess"
 }
 
+# ReadOnlyAccess covers sqs:ReceiveMessage but not DeleteMessage or
+# ChangeMessageVisibility, which the worker needs to ack processed messages.
+resource "aws_iam_role_policy" "ecs_task_sqs" {
+  name = "${var.name}-ecs-sqs"
+  role = aws_iam_role.ecs_task_role.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "sqs:ReceiveMessage",
+          "sqs:DeleteMessage",
+          "sqs:ChangeMessageVisibility",
+          "sqs:GetQueueAttributes",
+        ]
+        Resource = var.sqs_queue_arn
+      }
+    ]
+  })
+}
+
 # ---------------------------------------------------------------------------
 # ALB
 # ---------------------------------------------------------------------------
@@ -145,7 +168,8 @@ resource "aws_ecs_task_definition" "app" {
         { name = "DYNAMODB_TABLE_NAME", value = var.drift_table_name },
         { name = "APP_NAME", value = "DriftWatch" },
         { name = "ENV", value = "production" },
-        { name = "DEBUG", value = "false" }
+        { name = "DEBUG", value = "false" },
+        { name = "SQS_QUEUE_URL", value = var.sqs_queue_url }
       ]
 
       logConfiguration = {
