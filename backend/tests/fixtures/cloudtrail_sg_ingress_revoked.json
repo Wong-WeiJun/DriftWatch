@@ -1,0 +1,51 @@
+{
+  "version": "0",
+  "id": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
+  "source": "aws.ec2",
+  "account": "123456789012",
+  "time": "2024-12-12T11:00:00Z",
+  "region": "ap-southeast-2",
+  "detail-type": "AWS API Call via CloudTrail",
+  "resources": [],
+  "detail": {
+    "eventVersion": "1.08",
+    "userIdentity": {
+      "type": "IAMUser",
+      "principalId": "AIDAEXAMPLEID",
+      "arn": "arn:aws:iam::123456789012:user/alice",
+      "accountId": "123456789012",
+      "userName": "alice"
+    },
+    "eventTime": "2024-12-12T11:00:00Z",
+    "eventSource": "ec2.amazonaws.com",
+    "eventName": "RevokeSecurityGroupIngress",
+    "awsRegion": "ap-southeast-2",
+    "sourceIPAddress": "1.2.3.4",
+    "requestParameters": {
+      "groupId": "sg-0abc1234def56789a",
+      "ipPermissions": {
+        "items": [
+          {
+            "ipProtocol": "tcp",
+            "fromPort": 22,
+            "toPort": 22,
+            "groups": {},
+            "ipRanges": {
+              "items": [{ "cidrIp": "0.0.0.0/0", "description": "" }]
+            },
+            "ipv6Ranges": {},
+            "prefixListIds": {}
+          }
+        ]
+      }
+    },
+    "responseElements": {
+      "requestId": "c2d3e4f5-a6b7-8901-cdef-123456789012",
+      "return": true
+    },
+    "eventID": "d2e3f4a5-b6c7-8901-defa-234567890123",
+    "eventType": "AwsApiCall",
+    "managementEvent": true,
+    "recipientAccountId": "123456789012"
+  }
+}
