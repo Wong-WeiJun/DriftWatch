@@ -18,6 +18,9 @@ class Settings(BaseSettings):
     DYNAMODB_TABLE_NAME: str = "driftwatch"
 
     SNS_TOPIC_ARN: str = ""
+    SQS_QUEUE_URL: str = ""
+
+    DEMO_MODE: bool = False
 
     API_V1_STR: str = "/api/v1"
     SCAN_INTERVAL_HOURS: int = 3
