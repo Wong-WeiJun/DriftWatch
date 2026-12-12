@@ -1,0 +1,51 @@
+{
+  "version": "0",
+  "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+  "source": "aws.ec2",
+  "account": "123456789012",
+  "time": "2024-12-12T10:00:00Z",
+  "region": "ap-southeast-2",
+  "detail-type": "AWS API Call via CloudTrail",
+  "resources": [],
+  "detail": {
+    "eventVersion": "1.08",
+    "userIdentity": {
+      "type": "IAMUser",
+      "principalId": "AIDAEXAMPLEID",
+      "arn": "arn:aws:iam::123456789012:user/alice",
+      "accountId": "123456789012",
+      "userName": "alice"
+    },
+    "eventTime": "2024-12-12T10:00:00Z",
+    "eventSource": "ec2.amazonaws.com",
+    "eventName": "AuthorizeSecurityGroupIngress",
+    "awsRegion": "ap-southeast-2",
+    "sourceIPAddress": "1.2.3.4",
+    "requestParameters": {
+      "groupId": "sg-0abc1234def56789a",
+      "ipPermissions": {
+        "items": [
+          {
+            "ipProtocol": "tcp",
+            "fromPort": 22,
+            "toPort": 22,
+            "groups": {},
+            "ipRanges": {
+              "items": [{ "cidrIp": "0.0.0.0/0", "description": "" }]
+            },
+            "ipv6Ranges": {},
+            "prefixListIds": {}
+          }
+        ]
+      }
+    },
+    "responseElements": {
+      "requestId": "b1c2d3e4-f5a6-7890-bcde-f12345678901",
+      "return": true
+    },
+    "eventID": "c1d2e3f4-a5b6-7890-cdef-123456789012",
+    "eventType": "AwsApiCall",
+    "managementEvent": true,
+    "recipientAccountId": "123456789012"
+  }
+}
