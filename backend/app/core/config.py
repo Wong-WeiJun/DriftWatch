@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     CI_ROLE_ARN: str = ""
 
     DEMO_MODE: bool = False
+    DEMO_DB_PATH: str = "/tmp/driftwatch_demo.db"
 
     API_V1_STR: str = "/api/v1"
     SCAN_INTERVAL_HOURS: int = 3
