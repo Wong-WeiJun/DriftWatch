@@ -169,7 +169,8 @@ resource "aws_ecs_task_definition" "app" {
         { name = "APP_NAME", value = "DriftWatch" },
         { name = "ENV", value = "production" },
         { name = "DEBUG", value = "false" },
-        { name = "SQS_QUEUE_URL", value = var.sqs_queue_url }
+        { name = "SQS_QUEUE_URL", value = var.sqs_queue_url },
+        { name = "CI_ROLE_ARN", value = var.github_actions_role_arn }
       ]
 
       logConfiguration = {
