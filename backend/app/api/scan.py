@@ -5,8 +5,9 @@ import time
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, BackgroundTasks
+from fastapi import APIRouter, BackgroundTasks, HTTPException
 
+from app.core.config import settings
 from app.core.metrics import record_scan
 from app.services.drift_engine import run_scan
 from app.services.notifier import publish_drift_alert
@@ -106,6 +107,12 @@ def trigger_scan(
     - dry_run=True  → runs synchronously, returns full results, nothing saved
     - dry_run=False → queues background task, returns scan_id immediately
     """
+    if settings.DEMO_MODE:
+        raise HTTPException(
+            status_code=400,
+            detail="Live scans are disabled in demo mode. Use POST /api/v1/demo/simulate instead.",
+        )
+
     scan_id = str(uuid.uuid4())
 
     if body.dry_run:
