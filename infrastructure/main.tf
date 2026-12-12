@@ -9,7 +9,7 @@ terraform {
   }
 
   backend "s3" {
-    bucket = "driftwatch-development-703477452145"
+    bucket = "driftwatch-tfstate-179265444515"
     key    = "terraform.tfstate"
     region = "ap-southeast-2"
   }
@@ -51,6 +51,14 @@ module "sns" {
   tags        = local.common_tags
 }
 
+module "events" {
+  source     = "./modules/events"
+  name       = local.name
+  account_id = local.account_id
+  aws_region = var.aws_region
+  tags       = local.common_tags
+}
+
 module "ecs" {
   source             = "./modules/ecs"
   name               = local.name
@@ -63,6 +71,8 @@ module "ecs" {
   state_bucket       = module.s3.state_bucket_name
   aws_region         = var.aws_region
   account_id         = local.account_id
+  sqs_queue_url      = module.events.queue_url
+  sqs_queue_arn      = module.events.queue_arn
   tags               = local.common_tags
 }
 
