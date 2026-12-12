@@ -11,3 +11,5 @@ variable "ecr_image_uri" { type = string }
 variable "drift_table_name" { type = string }
 variable "sns_topic_arn" { type = string }
 variable "state_bucket" { type = string }
+variable "sqs_queue_url" { type = string }
+variable "sqs_queue_arn" { type = string }
