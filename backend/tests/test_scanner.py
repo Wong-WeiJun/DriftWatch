@@ -279,10 +279,12 @@ class TestGetS3:
         mock_s3 = MagicMock()
         mock_s3.list_buckets.return_value = {"Buckets": [{"Name": "my-bucket"}]}
         mock_s3.get_bucket_versioning.side_effect = ClientError(
-            {"Error": {"Code": "AccessDenied", "Message": "Access Denied"}}, "GetBucketVersioning"
+            {"Error": {"Code": "AccessDenied", "Message": "Access Denied"}},
+            "GetBucketVersioning",
         )
         mock_s3.get_public_access_block.side_effect = ClientError(
-            {"Error": {"Code": "AccessDenied", "Message": "Access Denied"}}, "GetPublicAccessBlock"
+            {"Error": {"Code": "AccessDenied", "Message": "Access Denied"}},
+            "GetPublicAccessBlock",
         )
         mock_client.return_value = mock_s3
 
