@@ -29,7 +29,7 @@ class TestHealth:
 
 
 class TestDriftEndpoints:
-    @patch("app.api.drift.store.list_drift_events")
+    @patch("app.api.drift.dynamo_store.list_drift_events")
     def test_list_events_no_scan_id(self, mock_list):
         mock_list.return_value = [
             {
@@ -51,27 +51,27 @@ class TestDriftEndpoints:
         assert data[0]["resource_id"] == "i-1"
         mock_list.assert_called_once_with(scan_id=None, limit=100)
 
-    @patch("app.api.drift.store.list_drift_events")
+    @patch("app.api.drift.dynamo_store.list_drift_events")
     def test_list_events_with_scan_id(self, mock_list):
         mock_list.return_value = []
         response = client.get(f"{API_PREFIX}/drifts/events?scan_id=scan-abc")
         assert response.status_code == 200
         mock_list.assert_called_once_with(scan_id="scan-abc", limit=100)
 
-    @patch("app.api.drift.store.list_drift_events")
+    @patch("app.api.drift.dynamo_store.list_drift_events")
     def test_list_events_with_limit(self, mock_list):
         mock_list.return_value = []
         response = client.get(f"{API_PREFIX}/drifts/events?limit=50")
         assert response.status_code == 200
         mock_list.assert_called_once_with(scan_id=None, limit=50)
 
-    @patch("app.api.drift.store.list_drift_events")
+    @patch("app.api.drift.dynamo_store.list_drift_events")
     def test_list_events_limit_too_high(self, mock_list):
         """Limit > 1000 should fail validation."""
         response = client.get(f"{API_PREFIX}/drifts/events?limit=5000")
         assert response.status_code == 422
 
-    @patch("app.api.drift.store.get_scan_summary")
+    @patch("app.api.drift.dynamo_store.get_scan_summary")
     def test_get_scan_summary_found(self, mock_get):
         mock_get.return_value = {
             "scan_id": "scan-1",
@@ -87,7 +87,7 @@ class TestDriftEndpoints:
         assert data["scan_id"] == "scan-1"
         assert data["drifts_found"] == 3
 
-    @patch("app.api.drift.store.get_scan_summary")
+    @patch("app.api.drift.dynamo_store.get_scan_summary")
     def test_get_scan_summary_not_found(self, mock_get):
         mock_get.return_value = None
         response = client.get(f"{API_PREFIX}/drifts/scans/missing-scan")
