@@ -16,11 +16,6 @@ services:
       DEBUG: "false"
     networks:
       - driftwatch-net
-    deploy:
-      resources:
-        limits:
-          cpus: "0.50"
-          memory: 256M
     healthcheck:
       test: ["CMD", "curl", "-sf", "http://localhost:8000/health"]
       interval: 30s
