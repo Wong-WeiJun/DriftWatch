@@ -53,6 +53,9 @@ app = FastAPI(title="Driftwatch", lifespan=lifespan)
 api_router = APIRouter(prefix=settings.API_V1_STR)
 api_router.include_router(drift.router)
 api_router.include_router(scan.router)
+if settings.DEMO_MODE:
+    from app.api import demo as demo_api
+    api_router.include_router(demo_api.router)
 app.include_router(api_router)
 
 # Health check at /health (no prefix)
