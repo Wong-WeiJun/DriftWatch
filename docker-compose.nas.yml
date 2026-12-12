@@ -11,7 +11,7 @@ services:
       - driftwatch-data:/data
     environment:
       DEMO_MODE: "1"
-      DEMO_DB_PATH: /data/demo.db
+      DEMO_DB_PATH: /tmp/demo.db
       ENV: production
       DEBUG: "false"
     networks:
