@@ -217,3 +217,21 @@ def list_scan_summaries(*, limit: int = 20) -> list[dict[str, Any]]:
 
     items.sort(key=lambda x: x.get("detected_at", ""), reverse=True)
     return items[:limit]
+
+
+class DynamoDBStore:
+    """IStore implementation backed by DynamoDB."""
+
+    def save(self, result: ScanResult) -> None:
+        save_scan_result(result)
+
+    def list_events(
+        self, *, scan_id: str | None = None, limit: int = 100
+    ) -> list[dict[str, Any]]:
+        return list_drift_events(scan_id=scan_id, limit=limit)
+
+    def get_summary(self, scan_id: str) -> dict[str, Any] | None:
+        return get_scan_summary(scan_id)
+
+    def list_summaries(self, *, limit: int = 20) -> list[dict[str, Any]]:
+        return list_scan_summaries(limit=limit)
