@@ -1,0 +1,45 @@
+{
+  "version": "0",
+  "id": "d4e5f6a7-b8c9-0123-defa-345678901234",
+  "source": "aws.s3",
+  "account": "123456789012",
+  "time": "2024-12-12T13:00:00Z",
+  "region": "ap-southeast-2",
+  "detail-type": "AWS API Call via CloudTrail",
+  "resources": [],
+  "detail": {
+    "eventVersion": "1.08",
+    "userIdentity": {
+      "type": "IAMUser",
+      "principalId": "AIDAEXAMPLEID",
+      "arn": "arn:aws:iam::123456789012:user/alice",
+      "accountId": "123456789012",
+      "userName": "alice"
+    },
+    "eventTime": "2024-12-12T13:00:00Z",
+    "eventSource": "s3.amazonaws.com",
+    "eventName": "PutBucketPolicy",
+    "awsRegion": "ap-southeast-2",
+    "sourceIPAddress": "1.2.3.4",
+    "requestParameters": {
+      "bucketName": "my-example-bucket",
+      "Host": "my-example-bucket.s3.ap-southeast-2.amazonaws.com",
+      "bucketPolicy": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Principal": "*",
+            "Action": "s3:GetObject",
+            "Resource": "arn:aws:s3:::my-example-bucket/*"
+          }
+        ]
+      }
+    },
+    "responseElements": null,
+    "eventID": "f4a5b6c7-d8e9-0123-fabc-456789012345",
+    "eventType": "AwsApiCall",
+    "managementEvent": true,
+    "recipientAccountId": "123456789012"
+  }
+}
