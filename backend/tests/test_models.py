@@ -1,13 +1,12 @@
 """Tests for models.drift pydantic models."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID
 
 import pytest
 from pydantic import ValidationError
 
 from models.drift import DriftEvent, ScanResult, ScanTriggerRequest, get_datetime_utc
-
 
 # ---------------------------------------------------------------------------
 # get_datetime_utc
@@ -17,9 +16,9 @@ from models.drift import DriftEvent, ScanResult, ScanTriggerRequest, get_datetim
 class TestGetDatetimeUtc:
     def test_returns_aware_datetime(self):
         dt = get_datetime_utc()
-        assert dt.tzinfo is timezone.utc
+        assert dt.tzinfo is UTC
         # Should be roughly now (within a few seconds)
-        assert (datetime.now(timezone.utc) - dt).total_seconds() < 5
+        assert (datetime.now(UTC) - dt).total_seconds() < 5
 
 
 # ---------------------------------------------------------------------------
@@ -42,7 +41,7 @@ class TestDriftEvent:
         assert event.resource_type == "ec2"
         assert event.severity == "high"
         assert event.region == "ap-southeast-2"  # default
-        assert event.detected_at.tzinfo is timezone.utc
+        assert event.detected_at.tzinfo is UTC
 
     def test_valid_event_all_severities(self):
         for sev in ("low", "medium", "high", "critical"):
@@ -104,10 +103,10 @@ class TestDriftEvent:
             expected="a",
             actual="b",
         )
-        assert event.detected_at.tzinfo is timezone.utc
+        assert event.detected_at.tzinfo is UTC
 
     def test_custom_datetime(self):
-        custom_dt = datetime(2026, 6, 8, 10, 0, 0, tzinfo=timezone.utc)
+        custom_dt = datetime(2026, 6, 8, 10, 0, 0, tzinfo=UTC)
         event = DriftEvent(
             scan_id="scan-1",
             resource_id="i-1",

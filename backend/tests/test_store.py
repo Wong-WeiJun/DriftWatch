@@ -1,6 +1,6 @@
 """Tests for app.services.store."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import MagicMock, patch
 
 from app.services.store import (
@@ -11,7 +11,6 @@ from app.services.store import (
     save_scan_result,
 )
 from models.drift import DriftEvent, ScanResult
-
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -56,7 +55,7 @@ class TestSaveScanResult:
             expected="t3.micro",
             actual="t3.large",
             severity="high",
-            detected_at=datetime(2026, 6, 8, 10, 0, 0, tzinfo=timezone.utc),
+            detected_at=datetime(2026, 6, 8, 10, 0, 0, tzinfo=UTC),
             region="ap-southeast-1",
         )
         event2 = DriftEvent(
@@ -67,7 +66,7 @@ class TestSaveScanResult:
             expected="ami-123",
             actual="ami-999",
             severity="high",
-            detected_at=datetime(2026, 6, 8, 10, 0, 0, tzinfo=timezone.utc),
+            detected_at=datetime(2026, 6, 8, 10, 0, 0, tzinfo=UTC),
             region="ap-southeast-1",
         )
         result = ScanResult(

@@ -45,12 +45,14 @@ def _convert_report_to_scan_result(report: dict[str, Any], scan_id: str) -> Scan
                     attribute=attr,
                     expected="" if tf_val is None else str(tf_val),
                     actual="" if live_val is None else str(live_val),
-                    severity=evaluate_severity({
-                        "resource_type": short_type,
-                        "attribute": attr,
-                        "expected": "" if tf_val is None else str(tf_val),
-                        "actual": "" if live_val is None else str(live_val),
-                    }),
+                    severity=evaluate_severity(
+                        {
+                            "resource_type": short_type,
+                            "attribute": attr,
+                            "expected": "" if tf_val is None else str(tf_val),
+                            "actual": "" if live_val is None else str(live_val),
+                        }
+                    ),
                 )
             )
 

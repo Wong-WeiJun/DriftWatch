@@ -8,7 +8,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.api.demo import _run_scenario, router
+from app.api.demo import router
 from app.services.sqlite_store import SQLiteStore
 
 
@@ -33,7 +33,7 @@ def client(demo_app, tmp_path):
 
 class TestSimulate:
     def test_ssh_open_returns_critical_drift(self, client):
-        c, db = client
+        c, _db = client
         resp = c.post("/api/v1/demo/simulate", json={"scenario": "ssh_open"})
         assert resp.status_code == 200
         body = resp.json()
@@ -43,21 +43,21 @@ class TestSimulate:
         assert "critical" in severities
 
     def test_s3_public_returns_critical_drift(self, client):
-        c, db = client
+        c, _db = client
         resp = c.post("/api/v1/demo/simulate", json={"scenario": "s3_public"})
         assert resp.status_code == 200
         body = resp.json()
         assert body["drifts_found"] >= 1
 
     def test_tag_change_returns_low_drift(self, client):
-        c, db = client
+        c, _db = client
         resp = c.post("/api/v1/demo/simulate", json={"scenario": "tag_change"})
         assert resp.status_code == 200
         body = resp.json()
         assert body["drifts_found"] >= 1
 
     def test_ci_deploy_returns_skipped(self, client):
-        c, db = client
+        c, _db = client
         resp = c.post("/api/v1/demo/simulate", json={"scenario": "ci_deploy"})
         assert resp.status_code == 200
         body = resp.json()
@@ -65,17 +65,17 @@ class TestSimulate:
         assert "CI deploy role" in body["reason"]
 
     def test_unknown_scenario_returns_400(self, client):
-        c, db = client
+        c, _db = client
         resp = c.post("/api/v1/demo/simulate", json={"scenario": "not_a_scenario"})
         assert resp.status_code == 400
 
     def test_sets_session_cookie(self, client):
-        c, db = client
+        c, _db = client
         resp = c.post("/api/v1/demo/simulate", json={"scenario": "ssh_open"})
         assert "dw_session" in resp.cookies
 
     def test_session_cookie_reused(self, client):
-        c, db = client
+        c, _db = client
         resp1 = c.post("/api/v1/demo/simulate", json={"scenario": "ssh_open"})
         session1 = resp1.cookies["dw_session"]
         resp2 = c.post("/api/v1/demo/simulate", json={"scenario": "ssh_open"})
@@ -83,10 +83,11 @@ class TestSimulate:
         assert session1 == session2
 
     def test_rate_limit_per_visitor(self, client):
-        from app.api import demo as demo_module
         import time
 
-        c, db = client
+        from app.api import demo as demo_module
+
+        c, _db = client
         c.post("/api/v1/demo/simulate", json={"scenario": "ssh_open"})
         session = c.cookies.get("dw_session")
 
@@ -100,7 +101,7 @@ class TestSimulate:
         demo_module._per_visitor[session].clear()
 
     def test_no_scenario_selects_randomly(self, client):
-        c, db = client
+        c, _db = client
         resp = c.post("/api/v1/demo/simulate", json={})
         assert resp.status_code == 200
 
@@ -119,7 +120,7 @@ class TestReset:
         assert len(store.list_events()) == 0
 
     def test_reset_issues_new_session_cookie(self, client):
-        c, db = client
+        c, _db = client
         c.post("/api/v1/demo/simulate", json={"scenario": "ssh_open"})
         old_session = c.cookies["dw_session"]
 

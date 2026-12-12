@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 import sqlite3
 from contextlib import closing
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from app.core.config import settings
@@ -80,10 +80,17 @@ class SQLiteStore:
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
-                        event.scan_id, event.resource_id, event.resource_type,
-                        event.attribute, event.expected, event.actual,
-                        event.severity, detected,
-                        event.actor, event.source_ip, event.event_name,
+                        event.scan_id,
+                        event.resource_id,
+                        event.resource_type,
+                        event.attribute,
+                        event.expected,
+                        event.actual,
+                        event.severity,
+                        detected,
+                        event.actor,
+                        event.source_ip,
+                        event.event_name,
                         self._session_id,
                     ),
                 )
@@ -94,8 +101,11 @@ class SQLiteStore:
                 VALUES (?, ?, ?, ?, ?, ?)
                 """,
                 (
-                    result.scan_id, result.resource_scanned, result.drifts_found,
-                    result.status, datetime.now(timezone.utc).isoformat(),
+                    result.scan_id,
+                    result.resource_scanned,
+                    result.drifts_found,
+                    result.status,
+                    datetime.now(UTC).isoformat(),
                     self._session_id,
                 ),
             )
@@ -132,18 +142,18 @@ class SQLiteStore:
 
         return [
             {
-                "scan_id":       row[0],
-                "resource_id":   row[1],
+                "scan_id": row[0],
+                "resource_id": row[1],
                 "resource_type": row[2],
-                "attribute":     row[3],
-                "expected":      row[4] or "",
-                "actual":        row[5] or "",
-                "severity":      row[6],
-                "detected_at":   row[7] or "",
-                "actor":         row[8],
-                "source_ip":     row[9],
-                "event_name":    row[10],
-                "region":        settings.AWS_REGION,
+                "attribute": row[3],
+                "expected": row[4] or "",
+                "actual": row[5] or "",
+                "severity": row[6],
+                "detected_at": row[7] or "",
+                "actor": row[8],
+                "source_ip": row[9],
+                "event_name": row[10],
+                "region": settings.AWS_REGION,
             }
             for row in rows
         ]
@@ -163,12 +173,12 @@ class SQLiteStore:
             return None
 
         return {
-            "scan_id":          row[0],
+            "scan_id": row[0],
             "resource_scanned": row[1],
-            "drifts_found":     row[2],
-            "status":           row[3],
-            "detected_at":      row[4] or "",
-            "region":           settings.AWS_REGION,
+            "drifts_found": row[2],
+            "status": row[3],
+            "detected_at": row[4] or "",
+            "region": settings.AWS_REGION,
         }
 
     def list_summaries(self, *, limit: int = 20) -> list[dict[str, Any]]:
@@ -185,12 +195,12 @@ class SQLiteStore:
 
         return [
             {
-                "scan_id":          row[0],
+                "scan_id": row[0],
                 "resource_scanned": row[1],
-                "drifts_found":     row[2],
-                "status":           row[3],
-                "detected_at":      row[4] or "",
-                "region":           settings.AWS_REGION,
+                "drifts_found": row[2],
+                "status": row[3],
+                "detected_at": row[4] or "",
+                "region": settings.AWS_REGION,
             }
             for row in rows
         ]
@@ -213,9 +223,7 @@ class SQLiteStore:
     @classmethod
     def cleanup_expired(cls, db_path: str, max_age_minutes: int = 30) -> None:
         """Remove all data older than max_age_minutes across all sessions."""
-        cutoff = (
-            datetime.now(timezone.utc) - timedelta(minutes=max_age_minutes)
-        ).isoformat()
+        cutoff = (datetime.now(UTC) - timedelta(minutes=max_age_minutes)).isoformat()
         try:
             with closing(sqlite3.connect(db_path)) as conn:
                 conn.execute(

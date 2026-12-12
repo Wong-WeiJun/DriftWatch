@@ -1,6 +1,8 @@
 import logging
+
 import boto3
 from botocore.exceptions import ClientError
+
 from app.core.config import settings
 from models.drift import ScanResult
 
@@ -60,7 +62,9 @@ def publish_drift_alert(result: ScanResult) -> None:
 
     message = "\n".join(lines)
 
-    subject_severity = "CRITICAL" if critical else "HIGH" if high else "MEDIUM" if medium else "LOW"
+    subject_severity = (
+        "CRITICAL" if critical else "HIGH" if high else "MEDIUM" if medium else "LOW"
+    )
     subject = (
         f"[Driftwatch] [{subject_severity}] {result.drifts_found} drift(s) detected"
     )

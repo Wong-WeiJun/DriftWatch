@@ -1,8 +1,8 @@
 import asyncio
 import logging
 import os
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import AsyncGenerator
 
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -55,6 +55,7 @@ api_router.include_router(drift.router)
 api_router.include_router(scan.router)
 if settings.DEMO_MODE:
     from app.api import demo as demo_api
+
     api_router.include_router(demo_api.router)
 app.include_router(api_router)
 

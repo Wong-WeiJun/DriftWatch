@@ -8,7 +8,12 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from app.services.worker import ParsedEvent, SQSWorker, is_ci_event, parse_cloudtrail_event
+from app.services.worker import (
+    ParsedEvent,
+    SQSWorker,
+    is_ci_event,
+    parse_cloudtrail_event,
+)
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -69,37 +74,43 @@ class TestParseCloudtrailEvent:
         assert parse_cloudtrail_event(body) is None
 
     def test_unknown_event_name_returns_none(self):
-        body = json.dumps({
-            "detail": {
-                "eventName": "DescribeInstances",
-                "eventID": "abc",
-                "requestParameters": {},
+        body = json.dumps(
+            {
+                "detail": {
+                    "eventName": "DescribeInstances",
+                    "eventID": "abc",
+                    "requestParameters": {},
+                }
             }
-        })
+        )
         assert parse_cloudtrail_event(body) is None
 
     def test_missing_resource_id_returns_none(self):
-        body = json.dumps({
-            "detail": {
-                "eventName": "AuthorizeSecurityGroupIngress",
-                "eventID": "abc",
-                "requestParameters": {},
+        body = json.dumps(
+            {
+                "detail": {
+                    "eventName": "AuthorizeSecurityGroupIngress",
+                    "eventID": "abc",
+                    "requestParameters": {},
+                }
             }
-        })
+        )
         assert parse_cloudtrail_event(body) is None
 
     def test_create_sg_reads_response_elements(self):
-        body = json.dumps({
-            "detail": {
-                "eventName": "CreateSecurityGroup",
-                "eventID": "evt-create",
-                "userIdentity": {"arn": "arn:aws:iam::123:user/bob"},
-                "sourceIPAddress": "5.6.7.8",
-                "eventTime": "2024-01-01T00:00:00Z",
-                "requestParameters": {"groupDescription": "test"},
-                "responseElements": {"groupId": "sg-new123"},
+        body = json.dumps(
+            {
+                "detail": {
+                    "eventName": "CreateSecurityGroup",
+                    "eventID": "evt-create",
+                    "userIdentity": {"arn": "arn:aws:iam::123:user/bob"},
+                    "sourceIPAddress": "5.6.7.8",
+                    "eventTime": "2024-01-01T00:00:00Z",
+                    "requestParameters": {"groupDescription": "test"},
+                    "responseElements": {"groupId": "sg-new123"},
+                }
             }
-        })
+        )
         result = parse_cloudtrail_event(body)
         assert result is not None
         assert result.resource_id == "sg-new123"
@@ -186,6 +197,7 @@ class TestSQSWorkerProcess:
         worker = SQSWorker(queue=queue, store=store, notifier=notifier)
 
         import asyncio
+
         loop = asyncio.get_event_loop()
         await worker._process(_make_sqs_message("not json"), loop)
 
@@ -203,6 +215,7 @@ class TestSQSWorkerProcess:
 
         with patch("app.services.worker.is_ci_event", return_value=True):
             import asyncio
+
             loop = asyncio.get_event_loop()
             await worker._process(_make_sqs_message(body), loop)
 
@@ -220,6 +233,7 @@ class TestSQSWorkerProcess:
 
         with patch("app.services.worker.scan_single", return_value=None):
             import asyncio
+
             loop = asyncio.get_event_loop()
             await worker._process(_make_sqs_message(body), loop)
 
@@ -257,6 +271,7 @@ class TestSQSWorkerProcess:
 
         with patch("app.services.worker.scan_single", return_value=scan_result):
             import asyncio
+
             loop = asyncio.get_event_loop()
             await worker._process(_make_sqs_message(body), loop)
 
@@ -285,6 +300,7 @@ class TestSQSWorkerProcess:
 
         with patch("app.services.worker.scan_single", return_value=clean_result):
             import asyncio
+
             loop = asyncio.get_event_loop()
             await worker._process(_make_sqs_message(body), loop)
 
@@ -301,8 +317,11 @@ class TestSQSWorkerProcess:
 
         body = _load("cloudtrail_sg_ingress_added.json")
 
-        with patch("app.services.worker.scan_single", side_effect=RuntimeError("AWS down")):
+        with patch(
+            "app.services.worker.scan_single", side_effect=RuntimeError("AWS down")
+        ):
             import asyncio
+
             loop = asyncio.get_event_loop()
             await worker._process(_make_sqs_message(body), loop)
 

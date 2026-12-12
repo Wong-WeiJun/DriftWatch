@@ -19,11 +19,14 @@ def _opa_evaluate(event: dict[str, Any]) -> str | None:
     try:
         proc = subprocess.run(
             [
-                "opa", "eval",
-                "--data", str(_POLICY_PATH),
+                "opa",
+                "eval",
+                "--data",
+                str(_POLICY_PATH),
                 "--stdin-input",
                 "data.driftwatch.severity.severity",
             ],
+            check=False,
             input=json.dumps(event),
             capture_output=True,
             text=True,
@@ -50,9 +53,12 @@ def _python_fallback(event: dict[str, Any]) -> str:
     actual = event.get("actual", "")
     expected = event.get("expected", "")
 
-    if resource_type == "s3" and attr in ("block_public_acls", "block_public_policy"):
-        if actual == "False":
-            return "critical"
+    if (
+        resource_type == "s3"
+        and attr in ("block_public_acls", "block_public_policy")
+        and actual == "False"
+    ):
+        return "critical"
 
     if resource_type == "security_group" and attr == "ingress_rule_count":
         try:

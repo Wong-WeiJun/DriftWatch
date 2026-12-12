@@ -1,10 +1,10 @@
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from io import BytesIO
 from unittest.mock import MagicMock, patch
 
-import pytest
 import botocore
+import pytest
 
 from app.services.state_parser import (
     _parse_state_dict,
@@ -168,25 +168,19 @@ class TestListTfstateObjects:
                     {
                         "Key": "terraform.tfstate",
                         "Size": 1234,
-                        "LastModified": datetime(
-                            2024, 1, 15, 10, 0, 0, tzinfo=timezone.utc
-                        ),
+                        "LastModified": datetime(2024, 1, 15, 10, 0, 0, tzinfo=UTC),
                         "ETag": '"abc123"',
                     },
                     {
                         "Key": "readme.txt",
                         "Size": 100,
-                        "LastModified": datetime(
-                            2024, 1, 15, 9, 0, 0, tzinfo=timezone.utc
-                        ),
+                        "LastModified": datetime(2024, 1, 15, 9, 0, 0, tzinfo=UTC),
                         "ETag": '"def456"',
                     },
                     {
                         "Key": "dev/terraform.tfstate",
                         "Size": 5678,
-                        "LastModified": datetime(
-                            2024, 1, 16, 8, 0, 0, tzinfo=timezone.utc
-                        ),
+                        "LastModified": datetime(2024, 1, 16, 8, 0, 0, tzinfo=UTC),
                         "ETag": '"ghi789"',
                     },
                 ]

@@ -64,22 +64,34 @@ def get_s3() -> dict[str, dict[str, Any]]:
         try:
             v = s3.get_bucket_versioning(Bucket=name)
             versioning = v.get("Status", "Disabled")
-        except Exception:
-            pass
+        except ClientError as e:
+            logger.debug(
+                "get_bucket_versioning failed for %s: %s",
+                name,
+                e.response["Error"]["Code"],
+            )
 
         public_block = {}
         try:
             pb = s3.get_public_access_block(Bucket=name)
             public_block = pb.get("PublicAccessBlockConfiguration", {})
-        except Exception:
-            pass
+        except ClientError as e:
+            logger.debug(
+                "get_public_access_block failed for %s: %s",
+                name,
+                e.response["Error"]["Code"],
+            )
 
         tags: dict[str, str] = {}
         try:
             tag_resp = s3.get_bucket_tagging(Bucket=name)
             tags = _tags_dict(tag_resp.get("TagSet"))
-        except Exception:
-            pass
+        except ClientError as e:
+            logger.debug(
+                "get_bucket_tagging failed for %s: %s",
+                name,
+                e.response["Error"]["Code"],
+            )
 
         entry: dict[str, Any] = {
             "_type": "aws_s3_bucket",
@@ -159,22 +171,30 @@ def get_s3_bucket_by_name(name: str) -> dict[str, Any] | None:
     try:
         v = s3.get_bucket_versioning(Bucket=name)
         versioning = v.get("Status", "Disabled")
-    except Exception:
-        pass
+    except ClientError as e:
+        logger.debug(
+            "get_bucket_versioning failed for %s: %s", name, e.response["Error"]["Code"]
+        )
 
     public_block: dict[str, Any] = {}
     try:
         pb = s3.get_public_access_block(Bucket=name)
         public_block = pb.get("PublicAccessBlockConfiguration", {})
-    except Exception:
-        pass
+    except ClientError as e:
+        logger.debug(
+            "get_public_access_block failed for %s: %s",
+            name,
+            e.response["Error"]["Code"],
+        )
 
     tags: dict[str, str] = {}
     try:
         tag_resp = s3.get_bucket_tagging(Bucket=name)
         tags = _tags_dict(tag_resp.get("TagSet"))
-    except Exception:
-        pass
+    except ClientError as e:
+        logger.debug(
+            "get_bucket_tagging failed for %s: %s", name, e.response["Error"]["Code"]
+        )
 
     entry: dict[str, Any] = {
         "_type": "aws_s3_bucket",
@@ -200,8 +220,12 @@ def get_iam_roles() -> dict[str, dict[str, Any]]:
             try:
                 tag_resp = iam.list_role_tags(RoleName=name)
                 tags = _tags_dict(tag_resp.get("Tags"))
-            except Exception:
-                pass
+            except ClientError as e:
+                logger.debug(
+                    "list_role_tags failed for %s: %s",
+                    name,
+                    e.response["Error"]["Code"],
+                )
             entry: dict[str, Any] = {
                 "_type": "aws_iam_role",
                 "id": name,

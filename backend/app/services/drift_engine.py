@@ -9,6 +9,7 @@ import json
 import logging
 import uuid
 from dataclasses import dataclass, field
+from datetime import UTC
 from typing import Any
 
 import boto3
@@ -228,7 +229,7 @@ def run_scan(
 
 
 def save_drift_result(report: dict[str, Any]) -> str:
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     table_name = settings.DYNAMODB_TABLE_NAME
     ddb = boto3.resource("dynamodb", region_name=settings.AWS_REGION)
@@ -237,7 +238,7 @@ def save_drift_result(report: dict[str, Any]) -> str:
     pk = str(uuid.uuid4())
     item = {
         "event_id": pk,
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
         "summary": report["summary"],
         "drifted": report["drifted"],
         "missing_in_live": report["missing_in_live"],

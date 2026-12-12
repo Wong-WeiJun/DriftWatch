@@ -1,13 +1,12 @@
 """Tests for app.services.notifier."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import MagicMock, patch
 
 from botocore.exceptions import ClientError
 
 from app.services.notifier import get_sns, publish_drift_alert
 from models.drift import DriftEvent, ScanResult
-
 
 # ---------------------------------------------------------------------------
 # get_sns
@@ -73,7 +72,7 @@ class TestPublishDriftAlert:
                 expected="t3.micro",
                 actual="t3.large",
                 severity="high",
-                detected_at=datetime(2026, 6, 8, 10, 0, 0, tzinfo=timezone.utc),
+                detected_at=datetime(2026, 6, 8, 10, 0, 0, tzinfo=UTC),
             )
             result = ScanResult(
                 scan_id="scan-123",

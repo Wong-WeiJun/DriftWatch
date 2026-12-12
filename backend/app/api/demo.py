@@ -3,7 +3,7 @@ from __future__ import annotations
 import time
 import uuid
 from collections import defaultdict, deque
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import APIRouter, Cookie, HTTPException, Response
@@ -43,9 +43,7 @@ def _rate_check(session_id: str) -> None:
     while _global_hourly and now - _global_hourly[0] > 3600:
         _global_hourly.popleft()
     if len(_global_hourly) >= _GLOBAL_LIMIT:
-        raise HTTPException(
-            status_code=429, detail="Demo is busy. Try again later."
-        )
+        raise HTTPException(status_code=429, detail="Demo is busy. Try again later.")
     _global_hourly.append(now)
 
 
@@ -159,11 +157,13 @@ def _run_scenario(scenario_name: str, session_id: str) -> dict[str, Any]:
 
     tf_entry = spec["tf_entry"]
     live_entry = spec["live_entry"]
-    tf_fields = {k: v for k, v in tf_entry.items() if not k.startswith("_") and k != "id"}
+    tf_fields = {
+        k: v for k, v in tf_entry.items() if not k.startswith("_") and k != "id"
+    }
     live_fields = {k: live_entry[k] for k in tf_fields if k in live_entry}
 
     diffs = compute_drift(tf_fields, live_fields)
-    detected_at = datetime.now(timezone.utc)
+    detected_at = datetime.now(UTC)
 
     drift_events = [
         DriftEvent(
@@ -173,12 +173,18 @@ def _run_scenario(scenario_name: str, session_id: str) -> dict[str, Any]:
             attribute=attr,
             expected="" if delta["tf_value"] is None else str(delta["tf_value"]),
             actual="" if delta["live_value"] is None else str(delta["live_value"]),
-            severity=evaluate_severity({
-                "resource_type": spec["resource_type"],
-                "attribute": attr,
-                "expected": "" if delta["tf_value"] is None else str(delta["tf_value"]),
-                "actual": "" if delta["live_value"] is None else str(delta["live_value"]),
-            }),
+            severity=evaluate_severity(
+                {
+                    "resource_type": spec["resource_type"],
+                    "attribute": attr,
+                    "expected": ""
+                    if delta["tf_value"] is None
+                    else str(delta["tf_value"]),
+                    "actual": ""
+                    if delta["live_value"] is None
+                    else str(delta["live_value"]),
+                }
+            ),
             detected_at=detected_at,
             actor=spec["actor"],
             source_ip=spec["source_ip"],

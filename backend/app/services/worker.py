@@ -13,24 +13,29 @@ from app.services.policy_engine import evaluate_severity
 logger = logging.getLogger(__name__)
 
 # CloudTrail event names whose affected resource lives in requestParameters.groupId
-_SG_REQUEST_EVENTS = frozenset({
-    "AuthorizeSecurityGroupIngress",
-    "AuthorizeSecurityGroupEgress",
-    "RevokeSecurityGroupIngress",
-    "RevokeSecurityGroupEgress",
-    "DeleteSecurityGroup",
-})
+_SG_REQUEST_EVENTS = frozenset(
+    {
+        "AuthorizeSecurityGroupIngress",
+        "AuthorizeSecurityGroupEgress",
+        "RevokeSecurityGroupIngress",
+        "RevokeSecurityGroupEgress",
+        "DeleteSecurityGroup",
+    }
+)
 
 # CreateSecurityGroup puts the new group ID in responseElements instead
 _SG_RESPONSE_EVENTS = frozenset({"CreateSecurityGroup"})
 
-_S3_EVENTS = frozenset({
-    "PutBucketPolicy",
-    "DeleteBucketPolicy",
-    "PutBucketAcl",
-    "DeleteBucketPublicAccessBlock",
-    "PutPublicAccessBlock",
-})
+_S3_EVENTS = frozenset(
+    {
+        "PutBucketPolicy",
+        "DeleteBucketPolicy",
+        "PutBucketAcl",
+        "DeleteBucketPublicAccessBlock",
+        "PutPublicAccessBlock",
+    }
+)
+
 
 @dataclass
 class ParsedEvent:
@@ -112,10 +117,10 @@ def scan_single(parsed: ParsedEvent) -> Any:
     Uses the CloudTrail eventID as the scan_id so processing the same event
     twice produces identical DynamoDB writes (natural idempotency).
     """
-    from models.drift import DriftEvent, ScanResult
-    from app.services.scanner import get_security_group_by_id, get_s3_bucket_by_name
-    from app.services.state_parser import parse_tfstate_from_s3
     from app.services.drift_engine import compute_drift
+    from app.services.scanner import get_s3_bucket_by_name, get_security_group_by_id
+    from app.services.state_parser import parse_tfstate_from_s3
+    from models.drift import DriftEvent, ScanResult
 
     tf_resources = parse_tfstate_from_s3(
         bucket=settings.TERRAFORM_STATE_BUCKET,
@@ -161,12 +166,18 @@ def scan_single(parsed: ParsedEvent) -> Any:
             attribute=attr,
             expected="" if delta["tf_value"] is None else str(delta["tf_value"]),
             actual="" if delta["live_value"] is None else str(delta["live_value"]),
-            severity=evaluate_severity({
-                "resource_type": parsed.resource_type,
-                "attribute": attr,
-                "expected": "" if delta["tf_value"] is None else str(delta["tf_value"]),
-                "actual": "" if delta["live_value"] is None else str(delta["live_value"]),
-            }),
+            severity=evaluate_severity(
+                {
+                    "resource_type": parsed.resource_type,
+                    "attribute": attr,
+                    "expected": ""
+                    if delta["tf_value"] is None
+                    else str(delta["tf_value"]),
+                    "actual": ""
+                    if delta["live_value"] is None
+                    else str(delta["live_value"]),
+                }
+            ),
             actor=parsed.actor,
             source_ip=parsed.source_ip,
             event_name=parsed.event_name,

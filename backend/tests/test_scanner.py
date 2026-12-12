@@ -14,7 +14,6 @@ from app.services.scanner import (
     get_security_groups,
 )
 
-
 # ---------------------------------------------------------------------------
 # _client
 # ---------------------------------------------------------------------------
@@ -279,8 +278,12 @@ class TestGetS3:
         """If get_bucket_versioning fails, versioning defaults to Disabled."""
         mock_s3 = MagicMock()
         mock_s3.list_buckets.return_value = {"Buckets": [{"Name": "my-bucket"}]}
-        mock_s3.get_bucket_versioning.side_effect = Exception("No access")
-        mock_s3.get_public_access_block.side_effect = Exception("No access")
+        mock_s3.get_bucket_versioning.side_effect = ClientError(
+            {"Error": {"Code": "AccessDenied", "Message": "Access Denied"}}, "GetBucketVersioning"
+        )
+        mock_s3.get_public_access_block.side_effect = ClientError(
+            {"Error": {"Code": "AccessDenied", "Message": "Access Denied"}}, "GetPublicAccessBlock"
+        )
         mock_client.return_value = mock_s3
 
         result = get_s3()

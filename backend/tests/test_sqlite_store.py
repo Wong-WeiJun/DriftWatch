@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-import tempfile
-from datetime import datetime, timedelta, timezone
-
 import pytest
 
 from app.services.sqlite_store import SQLiteStore
@@ -21,7 +18,9 @@ def store(db_path):
     return SQLiteStore(db_path=db_path, session_id="sess-a")
 
 
-def _make_result(scan_id: str, drifts: int = 1, session_override: str | None = None) -> ScanResult:
+def _make_result(
+    scan_id: str, drifts: int = 1, session_override: str | None = None
+) -> ScanResult:
     events = [
         DriftEvent(
             scan_id=scan_id,

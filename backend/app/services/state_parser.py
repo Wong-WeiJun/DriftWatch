@@ -1,7 +1,8 @@
 import json
-import boto3
 from pathlib import Path
 from typing import Any
+
+import boto3
 
 from app.core.config import settings
 

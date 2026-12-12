@@ -1,6 +1,9 @@
 from __future__ import annotations
+
 from typing import Any
+
 from fastapi import APIRouter, HTTPException, Query
+
 from app.services import store
 
 router = APIRouter(prefix="/drifts", tags=["drifts"])
