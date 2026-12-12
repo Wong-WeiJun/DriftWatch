@@ -6,3 +6,8 @@ __pycache__/
 .terraform.lock.hcl
 .env
 config.js
+CLAUDE.md
+DEMO_SCRIPT.md
+tfplan
+tfdestroy
+cleanup.sh
