@@ -9,9 +9,10 @@ WORKDIR /build
 COPY requirements.txt .
 RUN pip install --no-cache-dir --user -r requirements.txt
 
-# Download the OPA binary (single static binary, no extra dependencies)
+# Download the OPA binary — TARGETARCH is set by Docker Buildx (amd64 or arm64)
 ARG OPA_VERSION=0.68.0
-RUN curl -fsSL "https://openpolicyagent.org/downloads/v${OPA_VERSION}/opa_linux_amd64_static" \
+ARG TARGETARCH=amd64
+RUN curl -fsSL "https://openpolicyagent.org/downloads/v${OPA_VERSION}/opa_linux_${TARGETARCH}_static" \
     -o /usr/local/bin/opa && chmod +x /usr/local/bin/opa
 
 FROM python:3.12-slim
