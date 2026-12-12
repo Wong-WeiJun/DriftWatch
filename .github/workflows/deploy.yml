@@ -135,10 +135,16 @@ jobs:
 
       - name: Verify deployment
         run: |
-          # Wait for ALB to register healthy targets
-          sleep 60
           API_URL="${{ vars.API_URL }}"
           HEALTH_URL="${API_URL%/}/health"
-          echo "Checking health at: ${HEALTH_URL}"
-          curl -sf --retry 5 --retry-delay 10 "${HEALTH_URL}" || (echo "Health check failed!" && exit 1)
-          echo "Deployment verified!"
+          echo "Polling $HEALTH_URL (up to 3 minutes)..."
+          for i in $(seq 1 18); do
+            if curl -sf --max-time 5 "$HEALTH_URL" > /dev/null 2>&1; then
+              echo "Health check passed on attempt $i"
+              exit 0
+            fi
+            echo "Not ready yet (attempt $i/18), retrying in 10s..."
+            sleep 10
+          done
+          echo "Health check failed after 3 minutes!"
+          exit 1
