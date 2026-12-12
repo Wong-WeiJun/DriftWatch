@@ -29,6 +29,7 @@ def publish_drift_alert(result: ScanResult) -> None:
         logger.info("No drift detected, skipping alert")
         return
 
+    critical = [e for e in result.drift_events if e.severity == "critical"]
     high = [e for e in result.drift_events if e.severity == "high"]
     medium = [e for e in result.drift_events if e.severity == "medium"]
     low = [e for e in result.drift_events if e.severity == "low"]
@@ -37,6 +38,7 @@ def publish_drift_alert(result: ScanResult) -> None:
         f"Driftwatch detected {result.drifts_found} drift(s) in scan {result.scan_id[:8]}",
         "",
         f"Resources scanned: {result.resource_scanned}",
+        f"Critical severity: {len(critical)}",
         f"High severity:     {len(high)}",
         f"Medium severity:   {len(medium)}",
         f"Low severity:      {len(low)}",
@@ -58,7 +60,7 @@ def publish_drift_alert(result: ScanResult) -> None:
 
     message = "\n".join(lines)
 
-    subject_severity = "HIGH" if high else "MEDIUM" if medium else "LOW"
+    subject_severity = "CRITICAL" if critical else "HIGH" if high else "MEDIUM" if medium else "LOW"
     subject = (
         f"[Driftwatch] [{subject_severity}] {result.drifts_found} drift(s) detected"
     )
@@ -72,3 +74,10 @@ def publish_drift_alert(result: ScanResult) -> None:
         logger.info(f"Drift alert published to SNS: {result.drifts_found} drift(s)")
     except ClientError as e:
         logger.error(f"Failed to publish SNS alert: {e}")
+
+
+class SNSNotifier:
+    """INotifier implementation backed by SNS."""
+
+    def notify(self, result: ScanResult) -> None:
+        publish_drift_alert(result)
