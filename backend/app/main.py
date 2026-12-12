@@ -1,5 +1,8 @@
+import asyncio
 import logging
 import os
+from contextlib import asynccontextmanager
+from typing import AsyncGenerator
 
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -15,7 +18,36 @@ logging.basicConfig(
     format="[%(levelname)1.1s %(asctime)s %(pathname)s:%(lineno)d] %(message)s",
     datefmt="%y%m%d %H:%M:%S",
 )
-app = FastAPI(title="Driftwatch")
+
+logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
+    worker_task: asyncio.Task | None = None
+
+    if settings.SQS_QUEUE_URL and not settings.DEMO_MODE:
+        from app.services.factory import get_notifier, get_queue, get_store
+        from app.services.worker import SQSWorker
+
+        worker = SQSWorker(
+            queue=get_queue(),
+            store=get_store(),
+            notifier=get_notifier(),
+        )
+        worker_task = asyncio.create_task(worker.run())
+
+    yield
+
+    if worker_task is not None:
+        worker_task.cancel()
+        try:
+            await worker_task
+        except asyncio.CancelledError:
+            pass
+
+
+app = FastAPI(title="Driftwatch", lifespan=lifespan)
 
 # API v1 routes under /api/v1 prefix
 api_router = APIRouter(prefix=settings.API_V1_STR)
